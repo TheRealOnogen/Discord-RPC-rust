@@ -1,10 +1,11 @@
 use std::{thread, time::Duration};
 use sysinfo::{System, Disks, Components, CpuRefreshKind};
+use nix::sys::statvfs::statvfs;
 use discord_rpc_client::Client;
 use discord_rpc_client::models::Activity;
 
 fn main() {
-    let mut rpc = Client::new(ur bot id here); 
+    let mut rpc = Client::new(1464140181127827548);
     rpc.start();
 
     let mut sys = System::new_all();
@@ -16,15 +17,22 @@ fn main() {
 
         // Total RAM in GB
         let total_ram = sys.total_memory() as f64 / 1024.0 / 1024.0 / 1024.0;
-        let used_ram = sys.used_memory() as f64 / 1024.0 / 1024.0 / 1024.0;
+        let used_ram = (sys.total_memory() - sys.available_memory()) as f64 / 1024.0 / 1024.0 / 1024.0;
 
-        // Total disk space (used/total in TB)
+        // Total disk space (used/total in TB) using statvfs to match df output
         let disks = Disks::new_with_refreshed_list();
         let mut total_disk: u64 = 0;
         let mut used_disk: u64 = 0;
         for disk in disks.list() {
-            total_disk += disk.total_space();
-            used_disk += disk.total_space() - disk.available_space();
+            let fs = disk.file_system().to_string_lossy().to_lowercase();
+            if !matches!(fs.as_str(), "ext4" | "ext3" | "ext2" | "btrfs" | "xfs" | "vfat" | "ntfs" | "exfat" | "f2fs" | "zfs" | "fuseblk") {
+                continue;
+            }
+            if let Ok(stat) = statvfs(disk.mount_point()) {
+                let block = stat.block_size() as u64;
+                total_disk += stat.blocks() * block;
+                used_disk += (stat.blocks() - stat.blocks_free()) * block;
+            }
         }
         let total_disk_tb = total_disk as f64 / 1024.0 / 1024.0 / 1024.0 / 1024.0;
         let used_disk_tb = used_disk as f64 / 1024.0 / 1024.0 / 1024.0 / 1024.0;

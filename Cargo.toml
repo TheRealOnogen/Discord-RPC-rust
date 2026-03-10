@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 discord-rpc-client = "0.4"
 sysinfo = "0.38.4"
+nix = { version = "0.29", features = ["fs"] }
