@@ -5,7 +5,7 @@ use discord_rpc_client::Client;
 use discord_rpc_client::models::Activity;
 
 fn main() {
-    let mut rpc = Client::new(1464140181127827548);
+    let mut rpc = Client::new(ur bot id);
     rpc.start();
 
     let mut sys = System::new_all();
